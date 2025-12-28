@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة التحكم - ماتش كارد برو</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Cairo:wght@400;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+        }
+
+        .stat-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--color-primary);
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: var(--color-text-muted);
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="container flex justify-between items-center"
+        style="height: 70px; border-bottom: 1px solid var(--color-border);">
+        <div class="font-bold text-primary" style="font-size: 1.5rem;">ماتش كارد برو</div>
+        <div class="flex items-center gap-md">
+            <span id="userNameDisplay" class="font-bold">اللاعب</span>
+            <button onclick="Storage.logout()" class="btn btn-outline"
+                style="padding: 0.25rem 0.75rem; font-size: 0.8rem;">خروج</button>
+        </div>
+    </nav>
+
+    <main class="container mt-md" style="padding-top: 2rem;">
+        <div class="flex justify-between items-center mb-md">
+            <h2>لوحة المعلومات</h2>
+            <a href="request.html" class="btn btn-primary">+ بطاقة جديدة</a>
+        </div>
+
+        <!-- Stats Grid -->
+        <div class="grid grid-responsive gap-md mb-md" style="grid-template-columns: repeat(4, 1fr);">
+            <div class="card stat-card">
+                <div>
+                    <div class="stat-value" id="statsCards">0</div>
+                    <div class="stat-label">البطاقات</div>
+                </div>
+                <div style="font-size: 1.5rem; opacity: 0.2;">💳</div>
+            </div>
+            <div class="card stat-card">
+                <div>
+                    <div class="stat-value" id="statsMatches">0</div>
+                    <div class="stat-label">المباريات</div>
+                </div>
+                <div style="font-size: 1.5rem; opacity: 0.2;">⚽</div>
+            </div>
+            <div class="card stat-card">
+                <div>
+                    <div class="stat-value" id="statsGoals">0</div>
+                    <div class="stat-label">الأهداف</div>
+                </div>
+                <div style="font-size: 1.5rem; opacity: 0.2;">🥅</div>
+            </div>
+            <div class="card stat-card">
+                <div>
+                    <div class="stat-value" id="statsAssists">0</div>
+                    <div class="stat-label">التدريبات</div>
+                </div>
+                <div style="font-size: 1.5rem; opacity: 0.2;">👟</div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="grid grid-responsive gap-md mb-md" style="grid-template-columns: repeat(2, 1fr);">
+            <a href="gallery.html" class="card flex items-center justify-between"
+                style="cursor: pointer; transition: transform 0.2s;">
+                <span class="font-bold">عرض معرض البطاقات</span>
+                <span class="text-primary">←</span>
+            </a>
+            <a href="profile.html" class="card flex items-center justify-between"
+                style="cursor: pointer; transition: transform 0.2s;">
+                <span class="font-bold">تحديث الملف الشخصي</span>
+                <span class="text-primary">←</span>
+            </a>
+        </div>
+
+        <!-- Recent Activity (Placeholder logic handled in JS) -->
+        <div class="mt-md">
+            <h3 class="mb-md">آخر البطاقات</h3>
+            <div id="recentCardsList" class="grid gap-md">
+                <!-- Injected via JS -->
+                <div class="card text-center text-muted">جاري التحميل...</div>
+            </div>
+        </div>
+    </main>
+
+    <script src="js/storage.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        Dashboard.init = () => {
+            const user = Storage.getUser();
+            const stats = Storage.getStats();
+
+            if (user) document.getElementById('userNameDisplay').textContent = user.name;
+
+            document.getElementById('statsCards').textContent = stats.cards;
+            document.getElementById('statsMatches').textContent = stats.matches;
+            document.getElementById('statsGoals').textContent = stats.goals;
+            document.getElementById('statsAssists').textContent = stats.assists;
+
+            const cards = Storage.getCards().slice(0, 3);
+            const list = document.getElementById('recentCardsList');
+
+            if (cards.length === 0) {
+                list.innerHTML = `<div class="card text-center p-lg">
+                    <p class="text-muted">لا توجد بطاقات حتى الآن.</p>
+                    <a href="request.html" class="btn btn-primary mt-md">اطلب بطاقتك الأولى</a>
+                </div>`;
+            } else {
+                list.innerHTML = cards.map(c => `
+                    <div class="card flex justify-between items-center">
+                        <div>
+                            <div class="font-bold">ضد ${c.opponent}</div>
+                            <div class="text-muted" style="font-size: 0.8rem;">
+                                ${new Date(c.date).toLocaleDateString('ar-SA')} في ${c.venue}
+                            </div>
+                        </div>
+                        <div>
+                            <span class="badge ${c.status === 'ready' ? 'badge-success' : 'badge-warning'}">
+                                ${c.status === 'ready' ? 'جاهز' : 'قيد الانتظار'}
+                            </span>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        };
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>معرض بطاقاتي - ماتش كارد برو</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Cairo:wght@400;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+        }
+
+        .filter-btn {
+            background: none;
+            border: none;
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--color-text-muted);
+            border-bottom: 2px solid transparent;
+            font-family: inherit;
+        }
+
+        .filter-btn.active {
+            color: var(--color-primary);
+            border-bottom-color: var(--color-primary);
+        }
+
+        .card-preview {
+            background: #eee;
+            aspect-ratio: 3/4;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--radius-sm);
+            margin-bottom: 1rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card-preview.ready {
+            background: linear-gradient(135deg, #1a1a1a 0%, #333 100%);
+            color: white;
+        }
+
+        .card-preview.pending {
+            background: #f8f9fa;
+            border: 2px dashed #ccc;
+        }
+    </style>
+</head>
+
+<body>
+    <nav class="container flex justify-between items-center"
+        style="height: 70px; border-bottom: 1px solid var(--color-border);">
+        <div class="flex items-center gap-md">
+            <a href="dashboard.html" class="text-muted" style="font-size: 1.2rem;">→</a>
+            <div class="font-bold" style="font-size: 1.5rem;">معرض بطاقاتي</div>
+        </div>
+        <a href="request.html" class="btn btn-primary text-sm">+ جديد</a>
+    </nav>
+
+    <main class="container mt-md" style="padding-top: 1rem;">
+        <!-- Filters -->
+        <div class="flex gap-md mb-md border-bottom" style="border-bottom: 1px solid var(--color-border);">
+            <button class="filter-btn active" data-filter="all">الكل</button>
+            <button class="filter-btn" data-filter="ready">جاهزة</button>
+            <button class="filter-btn" data-filter="pending">قيد المعالجة</button>
+        </div>
+
+        <!-- Gallery Grid -->
+        <div id="galleryGrid" class="grid grid-responsive gap-md" style="grid-template-columns: repeat(3, 1fr);">
+            <!-- Injected by JS -->
+        </div>
+    </main>
+
+    <script src="js/storage.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        GalleryPage.init = () => {
+            const grid = document.getElementById('galleryGrid');
+            const filters = document.querySelectorAll('.filter-btn');
+            let currentFilter = 'all';
+
+            function render() {
+                const cards = Storage.getCards();
+                const filtered = cards.filter(c => {
+                    if (currentFilter === 'all') return true;
+                    return c.status === currentFilter;
+                });
+
+                if (filtered.length === 0) {
+                    grid.innerHTML = `<div class="text-center p-xl" style="grid-column: 1/-1;">
+                        <p class="text-muted">لا توجد بطاقات حتى الآن.</p>
+                    </div>`;
+                    return;
+                }
+
+                grid.innerHTML = filtered.map(c => `
+                    <div class="card">
+                        <div class="card-preview ${c.status}">
+                            ${c.status === 'ready'
+                        ? `<div class="text-center">
+                                     <div style="font-size:2rem; margin-bottom:0.5rem;">⚽</div>
+                                     <div>${c.opponent}</div>
+                                     <div style="font-size:0.8rem; margin-top:0.5rem;">بطاقة احترافية</div>
+                                   </div>`
+                        : `<div class="text-center">
+                                     <div class="timer-display font-bold text-primary" data-ready-at="${c.readyAt}" style="font-size: 1.5rem;">--:--</div>
+                                     <div class="text-muted text-sm">جاري التصميم...</div>
+                                   </div>`
+                    }
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <div>
+                                <div class="font-bold">${c.opponent}</div>
+                                <div class="text-muted" style="font-size: 0.8rem;">${new Date(c.date).toLocaleDateString('ar-SA')}</div>
+                            </div>
+                            <span class="badge ${c.status === 'ready' ? 'badge-success' : 'badge-warning'}">
+                                ${c.status === 'ready' ? 'جاهز' : 'انتظار'}
+                            </span>
+                        </div>
+                    </div>
+                `).join('');
+
+                startTimer();
+            }
+
+            // Filter Logic
+            filters.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    filters.forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    currentFilter = btn.dataset.filter;
+                    render();
+                });
+            });
+
+            // Countdown Logic
+            function startTimer() {
+                const timers = document.querySelectorAll('.timer-display');
+                if (timers.length === 0) return;
+
+                const update = () => {
+                    const now = Date.now();
+                    timers.forEach(t => {
+                        const readyAt = parseInt(t.dataset.readyAt);
+                        const diff = readyAt - now;
+
+                        if (diff <= 0) {
+                            t.textContent = "Ready!";
+                            // Optional: auto-reload
+                        } else {
+                            const minutes = Math.floor(diff / 60000);
+                            const seconds = Math.floor((diff % 60000) / 1000);
+                            t.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+                        }
+                    });
+                };
+
+                update();
+                setInterval(update, 1000);
+            }
+
+            // Check for status updates on load (if time passed)
+            const cards = Storage.getCards();
+            let changed = false;
+            cards.forEach(c => {
+                if (c.status === 'pending' && Date.now() > c.readyAt) {
+                    c.status = 'ready';
+                    Storage.updateCardStatus(c.id, 'ready');
+                    changed = true;
+                }
+            });
+
+            if (changed) render(); // Re-render if any statuses flipped
+            else render();
+        };
+    </script>
+</body>
+
+</html>

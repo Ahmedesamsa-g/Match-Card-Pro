@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تحديث الملف الشخصي - ماتش كارد برو</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700&family=Cairo:wght@400;600;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        body {
+            font-family: 'Cairo', sans-serif;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container flex items-center justify-center"
+        style="min-height: 100vh; padding-top: 2rem; padding-bottom: 2rem;">
+        <div class="card" style="max-width: 500px; width: 100%;">
+            <div class="text-center mb-md">
+                <h1 class="text-primary font-bold">تحديث الملف الشخصي</h1>
+                <p class="text-muted">قم بتعديل بياناتك لتظهر في بطاقاتك القادمة</p>
+            </div>
+
+            <form id="profileForm">
+                <div class="input-group">
+                    <label>الاسم بالكامل</label>
+                    <input type="text" class="form-control" name="name" required placeholder="مثال: سالم الدوسري">
+                </div>
+
+                <div class="input-group">
+                    <label>المركز</label>
+                    <select class="form-control" name="position" required>
+                        <option value="Goalkeeper">حارس مرمى</option>
+                        <option value="Defender">مدافع</option>
+                        <option value="Midfielder">خط وسط</option>
+                        <option value="Attacker">مهاجم</option>
+                    </select>
+                </div>
+
+                <div class="grid grid-responsive gap-md" style="grid-template-columns: 1fr 1fr;">
+                    <div class="input-group">
+                        <label>الطول (سم)</label>
+                        <input type="number" class="form-control" name="height" required placeholder="175">
+                    </div>
+                    <div class="input-group">
+                        <label>الوزن (كجم)</label>
+                        <input type="number" class="form-control" name="weight" required placeholder="70">
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label>اسم الفريق الحالي</label>
+                    <input type="text" class="form-control" name="team" required placeholder="مثال: أكاديمية الرياض">
+                </div>
+
+                <div class="flex gap-md mt-md">
+                    <a href="dashboard.html" class="btn btn-outline btn-block">إلغاء</a>
+                    <button type="submit" class="btn btn-primary btn-block">حفظ التغييرات</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/storage.js"></script>
+    <script src="js/app.js"></script>
+    <script>
+        // Inline init logic for this page
+        window.addEventListener('DOMContentLoaded', () => {
+            const user = Storage.getUser();
+            if (!user) {
+                window.location.href = 'auth.html';
+                return;
+            }
+
+            const form = document.getElementById('profileForm');
+
+            // Pre-fill form
+            form.elements['name'].value = user.name || '';
+            form.elements['position'].value = user.position || 'Attacker';
+            form.elements['height'].value = user.height || '';
+            form.elements['weight'].value = user.weight || '';
+            form.elements['team'].value = user.team || '';
+
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const formData = new FormData(form);
+                const data = Object.fromEntries(formData.entries());
+
+                Storage.saveUser(data);
+                // Maybe show a toast/alert? For now just redirect
+                window.location.href = 'dashboard.html';
+            });
+        });
+    </script>
+</body>
+
+</html>
